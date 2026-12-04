@@ -72,6 +72,7 @@ for creating, starting, and connecting to VMs defined by this template.
 ## Quick Links
 
 - [Getting Started](getting-started.md) — configure an identity and launch your first session
+- [Sessions](sessions.md) — launch, name and resume Claude Code sessions
 - [Architecture](architecture/index.md) — how the VM is built and provisioned
 - [Operations](operations/build-and-test.md) — build, test, tune, and troubleshoot
 
