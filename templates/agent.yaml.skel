@@ -20,7 +20,7 @@
 #   docs/specs/2026-05-20-identity-vm-isolation-design.md
 #   docs/specs/2026-05-20-vergil-vm-image-management-design.md
 
-minimumLimaVersion: "2.0.0"
+minimumLimaVersion: "2.3.1"
 
 base:
 - template:_images/ubuntu-24.04
@@ -112,6 +112,28 @@ provision:
     export SPEC_FINGERPRINT="{{.Param.SPEC_FINGERPRINT}}"
     ENV
     chmod 0644 /etc/vergil/provision.env
+
+# Lima-only: stop the guest taking the host network's DHCP search domain (#468).
+# Lima's netplan turns the Mac's network into a DHCP-supplied search domain that
+# systemd-networkd freezes into the guest at boot, so after the Mac changes
+# network every lookup pays for the stale search list. `UseDomains=no` drops the
+# search domain (DHCP still supplies the address, gateway and DNS server). It is
+# kept out of the shared provision scripts (templates/provision/) because the cloud backends share those
+# scripts and their DHCP search domains may be load-bearing. The drop-in lives in
+# /etc, so it persists; networkd is reloaded only when it is already running,
+# since at this stage it may not have started yet. Any failure still fails the
+# provisioning, since it is a real error.
+- mode: boot
+  script: |
+    set -eu
+    dropin_dir=/etc/systemd/network/10-netplan-eth0.network.d
+    mkdir -p "$dropin_dir"
+    printf '[DHCPv4]\nUseDomains=no\n' > "$dropin_dir/50-vergil-no-host-search-domain.conf"
+    chmod 0644 "$dropin_dir/50-vergil-no-host-search-domain.conf"
+    if systemctl is-active --quiet systemd-networkd; then
+      networkctl reload
+      networkctl reconfigure eth0
+    fi
 
 - mode: system
   script: |
