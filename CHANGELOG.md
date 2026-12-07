@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.57] - 2026-12-07
+
+### Bug fixes
+
+- raise the Lima floor to 2.3.1 and drop the host DHCP search domain (#469)
+
+### Chores
+
+- sync the managed files with the released templates (#462)
+- sync the managed files with the released templates (#463)
+
+### Documentation
+
+- link Sessions from the home page (#466) (#467)
+
 ## [2.1.56] - 2026-11-28
 
 ### CI
