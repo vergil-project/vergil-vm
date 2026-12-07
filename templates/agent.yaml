@@ -121,26 +121,29 @@ provision:
     ENV
     chmod 0644 /etc/vergil/provision.env
 
-# Lima-only: stop the guest taking the host network's DHCP search domain (#468).
-# Lima's netplan turns the Mac's network into a DHCP-supplied search domain that
-# systemd-networkd freezes into the guest at boot, so after the Mac changes
-# network every lookup pays for the stale search list. `UseDomains=no` drops the
-# search domain (DHCP still supplies the address, gateway and DNS server). It is
-# kept out of the shared provision scripts (templates/provision/) because the cloud backends share those
-# scripts and their DHCP search domains may be load-bearing. The drop-in lives in
-# /etc, so it persists; networkd is reloaded only when it is already running,
-# since at this stage it may not have started yet. Any failure still fails the
-# provisioning, since it is a real error.
+# Lima-only: stop the guest freezing the host network's DHCP search domain (#468).
+# Lima's user-mode DHCP server hands the guest the Mac's search domain as it was
+# when the VM started, and systemd-networkd keeps it. A drop-in on Lima's
+# netplan-generated eth0 unit sets `UseDomains=no`, so nothing host-network-specific
+# is frozen at boot. It stays out of the shared provision scripts
+# (templates/provision/), which the cloud backends also consume and whose DHCP
+# search domains may be load-bearing. The file is written only when missing or
+# different, and networkd is reconfigured only then, so a normal boot causes no
+# DHCP renew. Failures fail provisioning; nothing is swallowed.
 - mode: boot
   script: |
     set -eu
     dropin_dir=/etc/systemd/network/10-netplan-eth0.network.d
-    mkdir -p "$dropin_dir"
-    printf '[DHCPv4]\nUseDomains=no\n' > "$dropin_dir/50-vergil-no-host-search-domain.conf"
-    chmod 0644 "$dropin_dir/50-vergil-no-host-search-domain.conf"
-    if systemctl is-active --quiet systemd-networkd; then
-      networkctl reload
-      networkctl reconfigure eth0
+    dropin="$dropin_dir/50-vergil-no-host-search-domain.conf"
+    want="$(printf '[DHCPv4]\nUseDomains=no')"
+    if [ ! -f "$dropin" ] || [ "$(cat "$dropin")" != "$want" ]; then
+      mkdir -p "$dropin_dir"
+      printf '%s\n' "$want" > "$dropin"
+      chmod 0644 "$dropin"
+      if systemctl is-active --quiet systemd-networkd; then
+        networkctl reload
+        networkctl reconfigure eth0
+      fi
     fi
 
 - mode: system
