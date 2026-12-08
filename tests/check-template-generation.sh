@@ -12,3 +12,17 @@ else
   echo "FAIL: templates/agent.yaml is stale — run scripts/build-template.sh and commit the result" >&2
   exit 1
 fi
+
+# The Lima template installs the forgejo-cli client (fj) and carries no network
+# entry for the shared forge network: `vrg-vm` adds that for a forge identity only
+# (vergil-project/vergil-tooling#5694), so the template stays network-neutral.
+TEMPLATE="${REPO_ROOT}/templates/agent.yaml"
+grep -Eq '^[[:space:]]*# vergil-fj-install$' "${TEMPLATE}" \
+  || { echo "FAIL: templates/agent.yaml has no fj install (the '# vergil-fj-install' entry)" >&2; exit 1; }
+grep -q 'forgejo-cli-aarch64-linux\.tar\.gz' "${TEMPLATE}" \
+  || { echo "FAIL: templates/agent.yaml does not install the forgejo-cli arm64 release" >&2; exit 1; }
+if grep -Eq '^[[:space:]]*(networks:|- lima:|vzNAT|socketVMNet)' "${TEMPLATE}"; then
+  echo "FAIL: templates/agent.yaml names a network; the shared network is added by vrg-vm for a forge identity only" >&2
+  exit 1
+fi
+echo "PASS: templates/agent.yaml installs fj and has no networks: entry"
