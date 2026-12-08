@@ -39,4 +39,29 @@ while IFS= read -r incpath; do
   esac
 done < <(grep -oE 'templates/provision/[^@ ]+\.sh' "$skel")
 
+# The Lima-only fj (forgejo-cli) install pins a version and verifies a checksum. The
+# pin lives once, as FJ_VERSION and FJ_SHA256 in the skeleton's `# vergil-fj-install`
+# entry; the install reads them to build the URL and verify the download, and this
+# check reads the same two values (trust on first use: upstream publishes no checksum).
+fj_entry="$(awk '
+  /^[[:space:]]*# vergil-fj-install$/ { on=1 }
+  on && (/^- mode:/ || /^probes:/) { exit }
+  on { print }
+  ' "$skel")"
+[ -n "$fj_entry" ] || fail "skeleton has no '# vergil-fj-install' entry"
+fj_version="$(printf '%s\n' "$fj_entry" | sed -n 's/^[[:space:]]*FJ_VERSION="\([0-9][0-9.]*\)"$/\1/p')"
+fj_sha="$(printf '%s\n' "$fj_entry" | sed -n 's/^[[:space:]]*FJ_SHA256="\([0-9a-f]\{64\}\)"$/\1/p')"
+[ "$(printf '%s\n' "$fj_version" | grep -c .)" = 1 ] || fail "fj install must set FJ_VERSION once to a plain version"
+[ "$(printf '%s\n' "$fj_sha" | grep -c .)" = 1 ]     || fail "fj install must set FJ_SHA256 once to a 64-hex SHA-256"
+[ "$fj_version" = "0.7.0" ] || fail "fj install pins ${fj_version}, expected the decision record's 0.7.0"
+[ "$fj_sha" = "198987908e194704b4a350119596547bc95cd9b6518024d6d02c26f061cfce83" ] \
+  || fail "fj install pins an unexpected SHA-256 (the decision record's FORGE_CAPABILITIES value starts 198987908e19)"
+# shellcheck disable=SC2016  # the ${...} here is literal text searched for in the install
+printf '%s\n' "$fj_entry" | grep -q 'v${FJ_VERSION}/' || fail "fj install URL must be built from FJ_VERSION"
+# shellcheck disable=SC2016
+printf '%s\n' "$fj_entry" | grep -q '${FJ_SHA256}' || fail "fj install must verify the download against FJ_SHA256"
+printf '%s\n' "$fj_entry" | grep -q 'sha256sum -c' || fail "fj install must verify the checksum with sha256sum -c"
+[ "$(printf '%s\n' "$fj_entry" | grep -c '0\.7\.0')" = 1 ] || fail "the fj version must appear once in the install: keep it in one place"
+[ "$(printf '%s\n' "$fj_entry" | grep -c '198987908e19')" = 1 ] || fail "the fj checksum must appear once in the install: keep it in one place"
+
 echo "PASS: all provision manifests valid and consistent with skeleton modes"
