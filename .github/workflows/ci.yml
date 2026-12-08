@@ -34,7 +34,6 @@ jobs:
       language: shell
       run-standards: ${{ inputs.run-release != 'false' }}
       run-security: ${{ inputs.run-security != 'false' }}
-      run-codeql: false
       container-suffix: base
 
   version:
