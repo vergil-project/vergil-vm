@@ -28,4 +28,5 @@ test "$perms" = "600"
 grep -q '^APP_ID=' ~/.config/vergil/app.env
 
 # Git uses HTTPS for GitHub
-git config --global url.https://github.com/.insteadOf | grep -q 'git@github.com:'
+insteadof_out="$(git config --global url.https://github.com/.insteadOf)"
+grep -q 'git@github.com:' <<<"${insteadof_out}"

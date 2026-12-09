@@ -34,8 +34,10 @@ printf '%s\n' \
     'RUN echo build-works > /buildtest' \
     > "$builddir/Dockerfile"
 nerdctl build -t vergil-buildtest "$builddir"
-nerdctl images | grep -q vergil-buildtest
-nerdctl run --rm vergil-buildtest cat /buildtest | grep -q build-works
+images_out="$(nerdctl images)"
+grep -q vergil-buildtest <<<"${images_out}"
+run_out="$(nerdctl run --rm vergil-buildtest cat /buildtest)"
+grep -q build-works <<<"${run_out}"
 
 # A build can use a locally built image as its parent, with no registry
 # involved (issue #400). An OCI-worker buildkitd resolves the local tag
