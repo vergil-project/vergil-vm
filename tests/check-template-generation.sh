@@ -66,7 +66,7 @@ if grep -En "${fj_version_re}" "${SKEL}" "${TEMPLATE}" "${REPO_ROOT}"/templates/
   failed=1
 fi
 for f in "${SKEL}" "${TEMPLATE}"; do
-  if ! grep -qF '"$FJ_BIN" version >/dev/null' "${f}"; then
+  if ! grep -qF "\"\$FJ_BIN\" version >/dev/null" "${f}"; then
     echo "FAIL: ${f} does not check fj with '\"\$FJ_BIN\" version >/dev/null'" >&2
     failed=1
   fi
