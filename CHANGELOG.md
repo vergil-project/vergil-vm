@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.58] - 2026-12-09
+
+### CI
+
+- drop the run-codeql opt-out from the security job (#476)
+
+### Chores
+
+- repo hook
+- sync the managed files with the released templates (#482)
+
+### Documentation
+
+- add the Mermaid fence and pinned runtime to the docs site (#475)
+- align main.html with the reference layout (#480)
+
+### Features
+
+- install the pinned forgejo-cli (fj) client on Lima agent VMs (#477)
+
 ## [2.1.57] - 2026-12-07
 
 ### Bug fixes
