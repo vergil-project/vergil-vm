@@ -128,7 +128,9 @@ vagrant_plugin_install() {
 # vagrant_plugin_listed <name> — the plugin list is read locally from
 # ~/.vagrant.d, no network (#177).
 vagrant_plugin_listed() {
-  sudo -u "$VERGIL_USER" -H vagrant plugin list 2>/dev/null | grep -q "^$1 "
+  local _list
+  _list="$(sudo -u "$VERGIL_USER" -H vagrant plugin list 2>/dev/null)" \
+    && grep -q "^$1 " <<<"$_list"
 }
 # --- END vagrant-plugin-helpers ---
 

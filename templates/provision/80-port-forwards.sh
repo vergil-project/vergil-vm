@@ -24,7 +24,7 @@ printf '%s\n' "${#_fwds[@]}" > /etc/vergil/port-forwards.requested
 
 for _f in "${_fwds[@]}"; do
   IFS='|' read -r _port _to <<< "$_f"
-  if ! printf '%s' "$_port" | grep -qE '^[0-9]+$' || [ -z "$_to" ]; then
+  if ! grep -qE '^[0-9]+$' <<<"$_port" || [ -z "$_to" ]; then
     printf 'ERROR: malformed port_forwards entry "%s" — expected "<port>|<host:port>" (declared in the repo vergil.toml [vm] port_forwards)\n' \
       "$_f" | tee /etc/vergil/provision-error >&2
     exit 1

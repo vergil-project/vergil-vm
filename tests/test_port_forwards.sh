@@ -23,7 +23,7 @@ fi
 
 requested="$(tr -d '[:space:]' < "$MARKER")"
 
-if ! printf '%s' "$requested" | grep -qE '^[0-9]+$'; then
+if ! grep -qE '^[0-9]+$' <<<"$requested"; then
     echo "test_port_forwards: FAIL — unexpected marker value '$requested'" >&2
     exit 1
 fi

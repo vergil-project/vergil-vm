@@ -293,6 +293,51 @@ provision:
   script: |
     # @@INCLUDE templates/provision/80-port-forwards.sh@@
 
+# --- Lima-only: the forgejo-cli client, `fj` (vergil-project/.github#1996) -----
+# The agent's client for a Forgejo forge. It is installed in every Lima agent VM and
+# holds no credential: `vrg-vm` gives it a token only for an identity with a forge
+# account, and attaches the shared forge network the same way, so this template
+# names no network. It stays an entry of this skeleton rather than a
+# templates/provision/ script because every such script is embedded in each cloud
+# provider's cloud-init, and the cloud backend does not get `fj`.
+# The version and its SHA-256 are set once, in the two variables at the head of the
+# script; the download URL, the verification and tests/check-provision-manifest.sh all
+# read those. Upstream publishes no checksum for the release, so the SHA-256 is the one
+# the host session computed from the release tarball and recorded in
+# FORGE_CAPABILITIES of docs/decisions/0001-bootstrap-spike.md in
+# vergil-project/vergil-services: trust on first use, ruling 4. A mismatch fails
+# provisioning. The release is an arm64 binary, so any other architecture fails too.
+# The install is skipped once the pinned tarball's SHA-256 is recorded.
+- mode: system
+  script: |
+    # vergil-fj-install
+    set -eu
+    FJ_VERSION="0.7.0"
+    FJ_SHA256="198987908e194704b4a350119596547bc95cd9b6518024d6d02c26f061cfce83"
+    FJ_ASSET="forgejo-cli-aarch64-linux.tar.gz"
+    FJ_URL="https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v${FJ_VERSION}/${FJ_ASSET}"
+    FJ_BIN=/usr/local/bin/fj
+    FJ_MARKER=/etc/vergil/fj.sha256
+    fj_fail() {
+      printf 'ERROR: fj install: %s\n' "$1" | tee /etc/vergil/provision-error >&2
+      exit 1
+    }
+    mkdir -p /etc/vergil
+    if [ -x "$FJ_BIN" ] && [ -f "$FJ_MARKER" ] && [ "$(cat "$FJ_MARKER")" = "$FJ_SHA256" ]; then
+      exit 0
+    fi
+    [ "$(uname -m)" = "aarch64" ] || fj_fail "the pinned release is arm64 only, this VM is $(uname -m)"
+    fj_tmp="$(mktemp -d)"
+    trap 'rm -rf "$fj_tmp"' EXIT
+    curl -fsSL --retry 3 --retry-connrefused -o "${fj_tmp}/${FJ_ASSET}" "$FJ_URL" \
+      || fj_fail "could not download ${FJ_URL}"
+    printf '%s  %s\n' "$FJ_SHA256" "${fj_tmp}/${FJ_ASSET}" | sha256sum -c - >/dev/null \
+      || fj_fail "${FJ_ASSET} does not match the pinned SHA-256 ${FJ_SHA256}"
+    tar -xzf "${fj_tmp}/${FJ_ASSET}" -C "$fj_tmp" --no-same-owner fj
+    install -m 0755 "${fj_tmp}/fj" "$FJ_BIN"
+    "$FJ_BIN" --version >/dev/null || fj_fail "the installed fj does not run"
+    printf '%s\n' "$FJ_SHA256" > "$FJ_MARKER"
+
 probes:
 - mode: readiness
   description: "provisioning completed, core tools installed, containerd and buildkit running"

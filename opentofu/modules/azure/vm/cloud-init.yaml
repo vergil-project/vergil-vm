@@ -57,7 +57,7 @@ write_files:
       if command -v containerd-rootless-setuptool.sh >/dev/null 2>&1; then exit 0; fi
 
       # Pinned explicitly; Lima tracks its own nerdctl version. Bump deliberately.
-      NERDCTL_VERSION=2.4.2
+      NERDCTL_VERSION=2.4.3
       ARCH="$(dpkg --print-architecture)"   # amd64 | arm64 — matches the nerdctl asset arch
 
       export DEBIAN_FRONTEND=noninteractive
@@ -565,7 +565,9 @@ write_files:
       # vagrant_plugin_listed <name> — the plugin list is read locally from
       # ~/.vagrant.d, no network (#177).
       vagrant_plugin_listed() {
-        sudo -u "$VERGIL_USER" -H vagrant plugin list 2>/dev/null | grep -q "^$1 "
+        local _list
+        _list="$(sudo -u "$VERGIL_USER" -H vagrant plugin list 2>/dev/null)" \
+          && grep -q "^$1 " <<<"$_list"
       }
       # --- END vagrant-plugin-helpers ---
 
@@ -778,7 +780,7 @@ write_files:
 
       for _f in "${_fwds[@]}"; do
         IFS='|' read -r _port _to <<< "$_f"
-        if ! printf '%s' "$_port" | grep -qE '^[0-9]+$' || [ -z "$_to" ]; then
+        if ! grep -qE '^[0-9]+$' <<<"$_port" || [ -z "$_to" ]; then
           printf 'ERROR: malformed port_forwards entry "%s" — expected "<port>|<host:port>" (declared in the repo vergil.toml [vm] port_forwards)\n' \
             "$_f" | tee /etc/vergil/provision-error >&2
           exit 1

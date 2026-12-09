@@ -83,7 +83,10 @@ check_shell_rc() {
         absent rc_mentions 'UV_PROJECT_ENVIRONMENT' "$zshenv"
 }
 
-default_shell_is_zsh() { getent passwd "$(whoami)" | grep -q '/bin/zsh'; }
+default_shell_is_zsh() {
+    local passwd_line
+    passwd_line="$(getent passwd "$(whoami)")" && grep -q '/bin/zsh' <<<"${passwd_line}"
+}
 
 # Sourced (by tests/check-test-base.sh): stop here, with the definitions only.
 (return 0 2>/dev/null) && return 0

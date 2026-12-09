@@ -24,8 +24,8 @@ assert_masked() {
 }
 
 assert_purged() {
-    local pkg="$1"
-    if dpkg -l "$pkg" 2>/dev/null | grep -q '^ii'; then
+    local pkg="$1" dpkg_out
+    if dpkg_out="$(dpkg -l "$pkg" 2>/dev/null)" && grep -q '^ii' <<<"${dpkg_out}"; then
         echo "  FAIL: package $pkg expected purged, still installed"
         fail=1
     else
