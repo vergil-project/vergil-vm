@@ -124,13 +124,23 @@ provision:
 # Lima-only: stop the guest freezing the host network's DHCP search domain (#468).
 # Lima's user-mode DHCP server hands the guest the Mac's search domain as it was
 # when the VM started, and systemd-networkd keeps it. A drop-in on Lima's
-# netplan-generated eth0 unit sets `UseDomains=no`, so nothing host-network-specific
-# is frozen at boot. It stays out of the shared provision scripts
+# netplan-generated eth0 unit sets `UseDomains=no`, so the host's search domain is
+# not kept once this step has applied. It stays out of the shared provision scripts
 # (templates/provision/), which the cloud backends also consume and whose DHCP
 # search domains may be load-bearing. The file is written only when missing or
 # different, and networkd is reconfigured only then, so a normal boot causes no
 # DHCP renew. Failures fail provisioning; nothing is swallowed.
-- mode: boot
+#
+# This is a `mode: system` step, not `mode: boot`, because networkctl is a D-Bus client.
+# bootcmd (where `mode: boot` runs) executes in cloud-init's network stage, before
+# D-Bus is up (dbus.socket is After=sysinit.target; cloud-init.service is
+# Before=sysinit.target). System scripts run in the final stage on every boot, with
+# D-Bus up. networkd is already running by then (cloud-init.service is
+# After=systemd-networkd-wait-online.service), so it does not re-read a drop-in written
+# that early; the explicit reload and reconfigure is what applies the drop-in. The
+# drop-in is in effect by the end of first-boot provisioning. The host search domain
+# may appear briefly in the first boot's resolver, until this step reconfigures eth0.
+- mode: system
   script: |
     set -eu
     dropin_dir=/etc/systemd/network/10-netplan-eth0.network.d
@@ -1035,7 +1045,7 @@ provision:
       || fj_fail "${FJ_ASSET} does not match the pinned SHA-256 ${FJ_SHA256}"
     tar -xzf "${fj_tmp}/${FJ_ASSET}" -C "$fj_tmp" --no-same-owner fj
     install -m 0755 "${fj_tmp}/fj" "$FJ_BIN"
-    "$FJ_BIN" --version >/dev/null || fj_fail "the installed fj does not run"
+    "$FJ_BIN" version >/dev/null || fj_fail "the installed fj does not run"
     printf '%s\n' "$FJ_SHA256" > "$FJ_MARKER"
 
 probes:
