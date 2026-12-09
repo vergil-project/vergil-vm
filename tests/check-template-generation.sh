@@ -32,9 +32,11 @@ SKEL="${REPO_ROOT}/templates/agent.yaml.skel"
 failed=0
 
 # (a) bootcmd (`- mode: boot`) runs in cloud-init's network stage, before D-Bus is up,
-# so a boot entry must not call a D-Bus client. systemctl is allowed only with the
-# read-only is-active/is-enabled/is-failed actions. An entry runs from its `- mode: boot`
-# line to the next non-indented, non-comment line; comment and blank lines are skipped.
+# so a boot entry must not call a client that needs the system bus. systemctl is not
+# checked: it reaches PID 1 over /run/systemd/private, so it works before D-Bus is up.
+# The listed clients (networkctl, busctl, resolvectl, hostnamectl, timedatectl,
+# loginctl) need the bus. An entry runs from its `- mode: boot` line to the next
+# non-indented, non-comment line; comment and blank lines are skipped.
 dbus_violations() {  # dbus_violations <file>: one FAIL line per violation
   awk -v file="$1" '
     /^- mode: boot/ { inblk = 1; next }
@@ -45,10 +47,6 @@ dbus_violations() {  # dbus_violations <file>: one FAIL line per violation
       for (i = 1; i <= n; i++)
         if ($0 ~ ("(^|[^[:alnum:]_./-])" cl[i] "([^[:alnum:]_-]|$)"))
           printf "FAIL: %s:%d: mode: boot calls D-Bus client %s (bootcmd runs before D-Bus is up): %s\n", file, NR, cl[i], $0
-      t = $0
-      gsub(/systemctl[[:space:]]+(is-active|is-enabled|is-failed)/, "", t)
-      if (t ~ /systemctl/)
-        printf "FAIL: %s:%d: mode: boot calls systemctl with a non-read-only action (a D-Bus client): %s\n", file, NR, $0
     }
   ' "$1"
 }

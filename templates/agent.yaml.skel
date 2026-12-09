@@ -116,8 +116,8 @@ provision:
 # Lima-only: stop the guest freezing the host network's DHCP search domain (#468).
 # Lima's user-mode DHCP server hands the guest the Mac's search domain as it was
 # when the VM started, and systemd-networkd keeps it. A drop-in on Lima's
-# netplan-generated eth0 unit sets `UseDomains=no`, so nothing host-network-specific
-# is frozen at boot. It stays out of the shared provision scripts
+# netplan-generated eth0 unit sets `UseDomains=no`, so the host's search domain is
+# not kept once this step has applied. It stays out of the shared provision scripts
 # (templates/provision/), which the cloud backends also consume and whose DHCP
 # search domains may be load-bearing. The file is written only when missing or
 # different, and networkd is reconfigured only then, so a normal boot causes no
@@ -129,8 +129,9 @@ provision:
 # Before=sysinit.target). System scripts run in the final stage on every boot, with
 # D-Bus up. networkd is already running by then (cloud-init.service is
 # After=systemd-networkd-wait-online.service), so it does not re-read a drop-in written
-# that early; the explicit reload and reconfigure is what makes the drop-in take effect,
-# early in the first boot's provisioning.
+# that early; the explicit reload and reconfigure is what applies the drop-in. The
+# drop-in is in effect by the end of first-boot provisioning. The host search domain
+# may appear briefly in the first boot's resolver, until this step reconfigures eth0.
 - mode: system
   script: |
     set -eu
