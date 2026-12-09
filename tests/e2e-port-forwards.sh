@@ -49,8 +49,9 @@ limactl start "${INSTANCE}" --tty=false
 #    bind is the precondition for Lima's auto-forward.
 limactl shell "${INSTANCE}" -- systemctl is-active --quiet "${UNIT}.service" \
   || fail "relay service ${UNIT}.service is not active"
-limactl shell "${INSTANCE}" -- ss -ltn \
-  | grep -q "0.0.0.0:${VM_PORT}" \
+ss_out="$(limactl shell "${INSTANCE}" -- ss -ltn)" \
+  || fail "relay is not listening on 0.0.0.0:${VM_PORT} in the VM"
+grep -q "0.0.0.0:${VM_PORT}" <<<"${ss_out}" \
   || fail "relay is not listening on 0.0.0.0:${VM_PORT} in the VM"
 
 # 2. The relay proxies to the declared target via socat, and carries the -T

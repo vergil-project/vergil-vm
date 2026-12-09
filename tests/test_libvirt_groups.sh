@@ -24,7 +24,8 @@ requested="$(tr -d '[:space:]' < "$MARKER")"
 user="$(id -un)"
 
 in_group() { # in_group <group>
-    id -nG "$user" | tr ' ' '\n' | grep -qx "$1"
+    local groups_lines
+    groups_lines="$(id -nG "$user" | tr ' ' '\n')" && grep -qx "$1" <<<"${groups_lines}"
 }
 
 case "$requested" in
