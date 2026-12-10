@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.61] - 2026-12-10
+
+### Bug fixes
+
+- let the guest's SSH replies to the gateway pass on untracked connections (#498)
+- drop the unneeded forge-port allowance to the gateway (#499)
+
 ## [2.1.60] - 2026-12-10
 
 ### Features
