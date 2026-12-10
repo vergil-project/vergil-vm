@@ -16,8 +16,13 @@ serves there, which is more than an agent VM needs.
 `templates/lima/host-access.sh` installs an nftables table,
 `inet vergil_host_access`, in the Lima agent template. It drops new TCP and UDP
 connections to the gateway address, in the output and forward chains, except
-the ones below. Replies on connections the host opens into the VM (Lima's own
-SSH) are established traffic and pass. ICMP is not limited.
+the ones below. ICMP is not limited.
+
+The VM's SSH replies to the gateway on port 22 pass in the output chain, by
+port and whatever their tracking state. Lima's own SSH connection is opened
+before connection tracking is on, so the VM's replies on it are not tracked and
+would otherwise be dropped. The rule accepts only non-SYN packets, so a new
+connection from the VM to the gateway's port 22 is still dropped.
 
 | Allowed to the gateway | Why |
 | --- | --- |
