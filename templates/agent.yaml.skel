@@ -303,6 +303,22 @@ provision:
   script: |
     # @@INCLUDE templates/provision/80-port-forwards.sh@@
 
+# --- Lima-only: limit the VM's access to the host gateway ----------------------
+# Lima's gateway address (host.lima.internal) forwards to the host's loopback and
+# wildcard listeners, so by default the VM can open connections to host services it
+# has no need of. An nftables table (inet vergil_host_access) drops new TCP and UDP
+# connections to the gateway except DNS, DHCP, the forge port and the declared
+# port-forward targets. It is loaded at every boot by vergil-host-access.service,
+# before the network starts, and re-applied here at every boot. A failure to load it
+# fails provisioning, naming the cause in /etc/vergil/provision-error. A root user in
+# the VM can remove the rule, so it is defence in depth; docs/site/docs/architecture/
+# decisions/host-gateway-access.md sets out what it allows and why. The script is in
+# templates/lima/, not templates/provision/, because every provision script is embedded
+# in each cloud provider's cloud-init, and a cloud VM's gateway is not Lima's.
+- mode: system
+  script: |
+    # @@INCLUDE templates/lima/host-access.sh@@
+
 # --- Lima-only: the forgejo-cli client, `fj` (vergil-project/.github#1996) -----
 # The agent's client for a Forgejo forge. It is installed in every Lima agent VM and
 # holds no credential: `vrg-vm` gives it a token only for an identity with a forge

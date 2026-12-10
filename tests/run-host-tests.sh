@@ -11,6 +11,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 host_checks=(
   check-template-generation
   check-provision-manifest
+  check-host-access
   check-cloud-init-generation
   check-azure-volume-id-parse
   check-rootless-userns
