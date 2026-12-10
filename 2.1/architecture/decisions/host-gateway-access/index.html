@@ -639,6 +639,8 @@
       
         
       
+        
+      
     
     
     
@@ -691,6 +693,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../releases/v2.1.61/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.1.61
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3105,8 +3135,12 @@ serves there, which is more than an agent VM needs.</p>
 <p><code>templates/lima/host-access.sh</code> installs an nftables table,
 <code>inet vergil_host_access</code>, in the Lima agent template. It drops new TCP and UDP
 connections to the gateway address, in the output and forward chains, except
-the ones below. Replies on connections the host opens into the VM (Lima's own
-SSH) are established traffic and pass. ICMP is not limited.</p>
+the ones below. ICMP is not limited.</p>
+<p>The VM's SSH replies to the gateway on port 22 pass in the output chain, by
+port and whatever their tracking state. Lima's own SSH connection is opened
+before connection tracking is on, so the VM's replies on it are not tracked and
+would otherwise be dropped. The rule accepts only non-SYN packets, so a new
+connection from the VM to the gateway's port 22 is still dropped.</p>
 <table>
 <thead>
 <tr>
@@ -3124,12 +3158,12 @@ SSH) are established traffic and pass. ICMP is not limited.</p>
 <td>DHCP: a lease renewal goes to the gateway.</td>
 </tr>
 <tr>
-<td>TCP 3300</td>
-<td>The forge's port.</td>
-</tr>
-<tr>
 <td>TCP, each declared <code>port_forwards</code> target port</td>
 <td><code>80-port-forwards.sh</code> relays a declared port to its target, which may be on the gateway.</td>
+</tr>
+<tr>
+<td>TCP source port 22, non-SYN, output chain only</td>
+<td>The VM's replies on Lima's own SSH connection, which is opened before connection tracking is on. A new connection to the gateway's port 22 is still dropped.</td>
 </tr>
 </tbody>
 </table>
