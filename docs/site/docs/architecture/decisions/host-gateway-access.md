@@ -28,8 +28,8 @@ connection from the VM to the gateway's port 22 is still dropped.
 | --- | --- |
 | UDP and TCP 53 | DNS: the VM's resolver forwards to the gateway. |
 | UDP 67 | DHCP: a lease renewal goes to the gateway. |
-| TCP 3300 | The forge's port. |
 | TCP, each declared `port_forwards` target port | `80-port-forwards.sh` relays a declared port to its target, which may be on the gateway. |
+| TCP source port 22, non-SYN, output chain only | The VM's replies on Lima's own SSH connection, which is opened before connection tracking is on. A new connection to the gateway's port 22 is still dropped. |
 
 The gateway address is the VM's IPv4 default route, so the rule follows the
 network the VM runs on. The forge itself is reached at the address
