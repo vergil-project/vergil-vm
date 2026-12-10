@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.60] - 2026-12-10
+
+### Features
+
+- limit the agent VM's access to the host gateway (#491) (#492)
+
 ## [2.1.59] - 2026-12-09
 
 ### Bug fixes
