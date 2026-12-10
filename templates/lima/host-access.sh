@@ -13,7 +13,6 @@ TABLE=vergil_host_access
 # What the VM may open on the gateway (TCP unless noted):
 #   53 (UDP and TCP)  DNS: the resolver forwards to the gateway
 #   67 (UDP)          DHCP: lease renewal goes to the gateway
-#   FORGE_PORT        the forge's port on the gateway
 #   each declared port-forward target port (80-port-forwards.sh relays to it)
 # Lima's SSH connection is opened by the host before connection tracking is on, on
 # first boot, so it is untracked: the guest's replies on it show as new packets and
@@ -22,8 +21,6 @@ TABLE=vergil_host_access
 # chain does not get this rule, since containers own their network namespaces. A
 # connection the guest opens to the gateway starts with a SYN, which this rule does
 # not match. Every other new TCP or UDP connection to the gateway is dropped.
-FORGE_PORT=3300
-
 fail() {
   printf 'ERROR: host access: %s\n' "$1" | tee "${CONF_DIR}/provision-error" >&2
   exit 1
@@ -44,7 +41,7 @@ case "$gateways" in
   *[!0-9.,]*) fail "unexpected gateway address list: ${gateways}" ;;
 esac
 
-tcp_ports="53, ${FORGE_PORT}"
+tcp_ports="53"
 if [ -n "${PORT_FORWARDS:-}" ]; then
   IFS=';' read -ra fwds <<< "$PORT_FORWARDS"
   for f in "${fwds[@]}"; do
