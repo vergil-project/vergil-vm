@@ -73,8 +73,12 @@ unit="$tree/etc/systemd/system/vergil-host-access.service"
 # Everything it allows, and nothing else, ahead of the drop.
 [ "$(grep -c "ip daddr { ${GATEWAY} } udp dport { 53, 67 } accept" "$rules")" = 2 ] \
   || fail "DNS and DHCP over UDP are not allowed"
-[ "$(grep -c "ip daddr { ${GATEWAY} } tcp dport { 53, 3300, 9000 } accept" "$rules")" = 2 ] \
-  || fail "the TCP allow list is not DNS, the forge port and the declared forward target"
+[ "$(grep -c "ip daddr { ${GATEWAY} } tcp dport { 53, 9000 } accept" "$rules")" = 2 ] \
+  || fail "the TCP allow list is not DNS and the declared forward target"
+# The VM reaches the forge at its services-hosts address, not through the gateway, so no
+# rule may name the forge's port on the gateway.
+if grep -q '3300' "$rules"; then fail "the ruleset names port 3300 (the forge's port on the gateway)"; fi
+if grep -q 'FORGE_PORT' "$SCRIPT"; then fail "templates/lima/host-access.sh still sets FORGE_PORT"; fi
 [ "$(grep -c 'ct state established,related accept' "$rules")" = 2 ] \
   || fail "replies on established connections are not allowed"
 if grep -Eq 'dport \{[^}]*\b22\b' "$rules"; then fail "port 22 is allowed"; fi
