@@ -3009,7 +3009,7 @@
 <h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>limit the agent VM's access to the host gateway (#491) (#492)</strong>
-  Add a guest nftables table, loaded at every boot before the network starts and re-applied at provisioning, that limits new TCP and UDP connections to the Lima gateway to DNS, DHCP, the forge port and the declared port-forward targets. A failure to load it fails provisioning. The change is defence in depth, since root in the VM can remove a guest rule. Includes a host-side check and an in-guest test.</li>
+  Add a guest nftables table, loaded at every boot before the network starts and re-applied at provisioning, that limits new TCP and UDP connections to the Lima gateway to DNS, DHCP and the declared port-forward targets. A failure to load it fails provisioning. The change is defence in depth, since root in the VM can remove a guest rule. Includes a host-side check and an in-guest test.</li>
 </ul>
 <p><strong>CI Evidence:</strong> All gates passed — full audit bundle available. <a href="https://github.com/vergil-project/vergil-vm/releases/download/v2.1.60/v2.1.60-ci-evidence.tar.gz">Download →</a></p>
 

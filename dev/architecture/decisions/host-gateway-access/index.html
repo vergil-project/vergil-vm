@@ -3128,12 +3128,12 @@ connection from the VM to the gateway's port 22 is still dropped.</p>
 <td>DHCP: a lease renewal goes to the gateway.</td>
 </tr>
 <tr>
-<td>TCP 3300</td>
-<td>The forge's port.</td>
-</tr>
-<tr>
 <td>TCP, each declared <code>port_forwards</code> target port</td>
 <td><code>80-port-forwards.sh</code> relays a declared port to its target, which may be on the gateway.</td>
+</tr>
+<tr>
+<td>TCP source port 22, non-SYN, output chain only</td>
+<td>The VM's replies on Lima's own SSH connection, which is opened before connection tracking is on. A new connection to the gateway's port 22 is still dropped.</td>
 </tr>
 </tbody>
 </table>
