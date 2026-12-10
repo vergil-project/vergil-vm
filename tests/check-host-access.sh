@@ -78,6 +78,22 @@ unit="$tree/etc/systemd/system/vergil-host-access.service"
 [ "$(grep -c 'ct state established,related accept' "$rules")" = 2 ] \
   || fail "replies on established connections are not allowed"
 if grep -Eq 'dport \{[^}]*\b22\b' "$rules"; then fail "port 22 is allowed"; fi
+# The guest's SSH replies to the gateway pass by port, whatever their tracking state. The
+# rule is non-SYN and source-port 22 only, in the output chain only, once, ahead of the drop.
+ssh_rule="ip daddr { ${GATEWAY} } tcp sport 22 tcp flags & syn == 0 accept"
+chain_of() {  # chain_of <name> -> that chain's block of the ruleset
+  awk -v name="$1" '$0 == "  chain " name " {" {f=1} f {print} f && $0 == "  }" {exit}' "$rules"
+}
+out_chain="$(chain_of output)"
+fwd_chain="$(chain_of forward)"
+[ -n "$out_chain" ] || fail "the output chain is missing from the ruleset"
+[ -n "$fwd_chain" ] || fail "the forward chain is missing from the ruleset"
+[ "$(grep -cF "$ssh_rule" "$rules")" = 1 ] || fail "the SSH reply rule is not in the ruleset exactly once"
+grep -qF "$ssh_rule" <<<"$out_chain" || fail "the SSH reply rule is not in the output chain"
+if grep -qF "$ssh_rule" <<<"$fwd_chain"; then fail "the SSH reply rule is in the forward chain"; fi
+ssh_line="$(grep -nF "$ssh_rule" <<<"$out_chain" | cut -d: -f1)"
+drop_line="$(grep -nF 'meta l4proto { tcp, udp } drop' <<<"$out_chain" | cut -d: -f1)"
+[ "$ssh_line" -lt "$drop_line" ] || fail "the SSH reply rule does not sit ahead of the drop"
 # Only its own table is touched, and the rules never flush the ruleset.
 if grep -q 'flush' "$rules"; then fail "the ruleset flushes"; fi
 grep -q '^delete table inet vergil_host_access$' "$rules" || fail "the table is not replaced as a whole"

@@ -1034,8 +1034,13 @@ provision:
     #   67 (UDP)          DHCP: lease renewal goes to the gateway
     #   FORGE_PORT        the forge's port on the gateway
     #   each declared port-forward target port (80-port-forwards.sh relays to it)
-    # Replies to connections the host opens into the VM (Lima's SSH) are established
-    # traffic and pass. Every other new TCP or UDP connection to the gateway is dropped.
+    # Lima's SSH connection is opened by the host before connection tracking is on, on
+    # first boot, so it is untracked: the guest's replies on it show as new packets and
+    # would hit the drop. The output chain therefore also accepts the guest's non-SYN
+    # packets from port 22 to the gateway, whatever their tracking state. The forward
+    # chain does not get this rule, since containers own their network namespaces. A
+    # connection the guest opens to the gateway starts with a SYN, which this rule does
+    # not match. Every other new TCP or UDP connection to the gateway is dropped.
     FORGE_PORT=3300
 
     fail() {
@@ -1074,23 +1079,24 @@ provision:
       done
     fi
 
-    rules_chain() {  # rules_chain <name> <hook>
-      cat <<CHAIN
-      chain $1 {
-        type filter hook $2 priority 0; policy accept;
-        ip daddr { ${gateways} } ct state established,related accept
-        ip daddr { ${gateways} } udp dport { 53, 67 } accept
-        ip daddr { ${gateways} } tcp dport { ${tcp_ports} } accept
-        ip daddr { ${gateways} } meta l4proto { tcp, udp } drop
-      }
-    CHAIN
+    rules_chain() {  # rules_chain <name> <hook> <ssh replies: yes|no>
+      printf '  chain %s {\n' "$1"
+      printf '    type filter hook %s priority 0; policy accept;\n' "$2"
+      printf '    ip daddr { %s } ct state established,related accept\n' "$gateways"
+      if [ "$3" = yes ]; then
+        printf '    ip daddr { %s } tcp sport 22 tcp flags & syn == 0 accept\n' "$gateways"
+      fi
+      printf '    ip daddr { %s } udp dport { 53, 67 } accept\n' "$gateways"
+      printf '    ip daddr { %s } tcp dport { %s } accept\n' "$gateways" "$tcp_ports"
+      printf '    ip daddr { %s } meta l4proto { tcp, udp } drop\n' "$gateways"
+      printf '  }\n'
     }
 
     # The table is replaced as a whole and nothing else in the ruleset is touched.
     want="$(
       printf 'table inet %s\ndelete table inet %s\ntable inet %s {\n' "$TABLE" "$TABLE" "$TABLE"
-      rules_chain output output
-      rules_chain forward forward
+      rules_chain output output yes
+      rules_chain forward forward no
       printf '}\n'
     )"
     printf '%s\n' "$want" > "$RULES"

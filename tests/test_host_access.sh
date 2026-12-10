@@ -13,6 +13,14 @@ systemctl is-active --quiet "$UNIT" || fail "$UNIT is not active"
 rules="$(sudo nft list chain inet vergil_host_access output)" || fail "the vergil_host_access table is not loaded"
 grep -q 'meta l4proto { tcp, udp } drop' <<<"$rules" || fail "the drop rule is not loaded"
 
+# The guest's SSH replies to the gateway pass by port, in the output chain only.
+grep -Eq 'tcp sport 22 tcp flags & \(?syn\)? == 0 accept' <<<"$rules" \
+  || fail "the SSH reply rule is not loaded in the output chain"
+forward="$(sudo nft list chain inet vergil_host_access forward)" || fail "the forward chain is not loaded"
+if grep -Eq 'tcp sport 22 tcp flags & \(?syn\)? == 0 accept' <<<"$forward"; then
+  fail "the SSH reply rule is loaded in the forward chain"
+fi
+
 gateway="$(ip -j -4 route show default | jq -er '.[0].gateway')" || fail "no default route"
 
 # DNS still resolves through the gateway.
