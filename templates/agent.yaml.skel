@@ -307,7 +307,7 @@ provision:
 # Lima's gateway address (host.lima.internal) forwards to the host's loopback and
 # wildcard listeners, so by default the VM can open connections to host services it
 # has no need of. An nftables table (inet vergil_host_access) drops new TCP and UDP
-# connections to the gateway except DNS, DHCP, the forge port and the declared
+# connections to the gateway except DNS, DHCP and the declared
 # port-forward targets. It is loaded at every boot by vergil-host-access.service,
 # before the network starts, and re-applied here at every boot. A failure to load it
 # fails provisioning, naming the cause in /etc/vergil/provision-error. A root user in
