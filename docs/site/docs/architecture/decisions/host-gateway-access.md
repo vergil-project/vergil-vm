@@ -16,15 +16,20 @@ serves there, which is more than an agent VM needs.
 `templates/lima/host-access.sh` installs an nftables table,
 `inet vergil_host_access`, in the Lima agent template. It drops new TCP and UDP
 connections to the gateway address, in the output and forward chains, except
-the ones below. Replies on connections the host opens into the VM (Lima's own
-SSH) are established traffic and pass. ICMP is not limited.
+the ones below. ICMP is not limited.
+
+The VM's SSH replies to the gateway on port 22 pass in the output chain, by
+port and whatever their tracking state. Lima's own SSH connection is opened
+before connection tracking is on, so the VM's replies on it are not tracked and
+would otherwise be dropped. The rule accepts only non-SYN packets, so a new
+connection from the VM to the gateway's port 22 is still dropped.
 
 | Allowed to the gateway | Why |
 | --- | --- |
 | UDP and TCP 53 | DNS: the VM's resolver forwards to the gateway. |
 | UDP 67 | DHCP: a lease renewal goes to the gateway. |
-| TCP 3300 | The forge's port. |
 | TCP, each declared `port_forwards` target port | `80-port-forwards.sh` relays a declared port to its target, which may be on the gateway. |
+| TCP source port 22, non-SYN, output chain only | The VM's replies on Lima's own SSH connection, which is opened before connection tracking is on. A new connection to the gateway's port 22 is still dropped. |
 
 The gateway address is the VM's IPv4 default route, so the rule follows the
 network the VM runs on. The forge itself is reached at the address
