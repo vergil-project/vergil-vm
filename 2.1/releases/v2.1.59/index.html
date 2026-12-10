@@ -11,7 +11,7 @@
       
       
       
-        <link rel="prev" href="../">
+        <link rel="prev" href="../v2.1.60/">
       
       
         <link rel="next" href="../v2.1.58/">
@@ -644,6 +644,8 @@
       
         
       
+        
+      
     
     
     
@@ -699,6 +701,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../v2.1.60/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.1.60
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -2536,6 +2566,8 @@
       
         
       
+        
+      
     
     
     
@@ -2652,6 +2684,34 @@
     
   
     Off-Platform GCP Modules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/decisions/host-gateway-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host Gateway Access
   
 
     
@@ -2967,6 +3027,7 @@
 </ul>
 <p>Drop the systemctl clause from the mode: boot D-Bus check. systemctl reaches PID 1 over /run/systemd/private, so it works before D-Bus is up; networkctl, busctl, resolvectl, hostnamectl, timedatectl and loginctl need the bus. Reword the drop-in comment in the skeleton to match: the drop-in is in effect by the end of first-boot provisioning, and the host search domain may appear briefly before the step reconfigures eth0. Regenerate templates/agent.yaml.</p>
 <hr />
+<p><strong>CI Evidence:</strong> All gates passed — full audit bundle available. <a href="https://github.com/vergil-project/vergil-vm/releases/download/v2.1.59/v2.1.59-ci-evidence.tar.gz">Download →</a></p>
 
 
 
