@@ -79,6 +79,7 @@ Installs OS packages and development tools:
 | yq | GitHub releases binary | YAML processing | — |
 | Claude Code | npm global install | AI-assisted development | — |
 | nerdctl-full (containerd, nerdctl, buildkit) | Lima's bundle on Lima; pinned `NERDCTL_VERSION` GitHub release on off-platform cloud VMs | Rootless containers | Bumps the cloud pin within its major; reports a newer major |
+| fj (forgejo-cli v0.7.0) | Codeberg release tarball, Lima only | Forgejo forge client | — |
 
 The last column shows what the [dependency-update
 hook](../operations/dependency-updates.md) does at the end of each release.
@@ -99,6 +100,28 @@ Also configures:
   vergil-tooling install relies on this.
 - sshd drop-in to accept terminal environment variables (see
   [SSH Terminal Forwarding](#ssh-terminal-environment-forwarding))
+- the Lima-only `vergil-host-access.service` unit, which loads the nftables
+  table `inet vergil_host_access` at every boot, before the network starts.
+  The table limits what the VM can open on the host gateway address (see
+  [Host Gateway Access](decisions/host-gateway-access.md))
+
+The `fj` row is installed by the `# vergil-fj-install` entry of
+`templates/agent.yaml.skel`, which runs only in Lima agent VMs; the cloud
+backend does not get `fj`. The entry downloads the release asset
+`forgejo-cli-aarch64-linux.tar.gz` from
+`https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v0.7.0/forgejo-cli-aarch64-linux.tar.gz`,
+checks its SHA-256 against the value pinned in the template, and installs the
+`fj` binary to `/usr/local/bin`. The release is an arm64 binary, so the entry
+fails provisioning on a non-arm64 (non-aarch64) Lima guest, with the cause
+recorded in `/etc/vergil/provision-error`. Its check is `fj version`, because
+v0.7.0 has no `--version`. How forge identities get a forge credential for `fj`
+is covered in [Credential Injection](decisions/credential-injection.md).
+
+Forge identities' Lima VMs join the shared `user-v2` network, which `vrg-vm`
+creates and attaches, not the template (see
+[Account Setup](https://vergil-project.github.io/vergil-tooling/dev/guides/account-setup/),
+section "The local forge"). The gateway address that the host-access rules
+limit follows that network, because it is the VM's IPv4 default-route next hop.
 
 ### Stage 2: User provisioning (lima user)
 
