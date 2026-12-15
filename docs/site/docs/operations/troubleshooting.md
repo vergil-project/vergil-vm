@@ -36,6 +36,57 @@ Common causes:
   `vrg-host upgrade lima` (see the
   [`vrg-host` reference](https://vergil-project.github.io/vergil-tooling/dev/reference/dev/host/)).
 
+### Host-access script failure (Lima)
+
+The Lima template's host-access step limits what the VM can open on the host
+gateway (see [Host Gateway Access](../architecture/decisions/host-gateway-access.md)).
+If it fails, provisioning fails and `/etc/vergil/provision-error` names the
+cause, prefixed `ERROR: host access:`. Common causes:
+
+- **`nft is not installed`** — the guest has no `nft` command.
+- **`the VM has no IPv4 default route`** — there is no gateway to limit. Check
+  the route with `limactl shell vergil -- ip -4 route show default`.
+- **`vergil-host-access.service failed to load the rules`** — the unit could
+  not load the nftables table. Read its log:
+
+```bash
+limactl shell vergil -- journalctl -u vergil-host-access.service
+```
+
+The failed step also fails the readiness probe. After fixing the cause,
+rebuild the VM:
+
+```bash
+vrg-vm rebuild
+```
+
+### `fj` install failure (Lima)
+
+The `fj` client is installed by the `vergil-fj-install` step of Lima agent
+VMs. Its cause is recorded in `/etc/vergil/provision-error`, prefixed
+`ERROR: fj install:`:
+
+- **`the pinned release is arm64 only`** — the guest is not arm64 (aarch64).
+  Check with `limactl shell vergil -- uname -m`; the install needs an arm64
+  guest.
+- **`could not download`** — the guest could not fetch the release asset from
+  Codeberg. Check the network, then rebuild.
+- **`does not match the pinned SHA-256`** — the downloaded asset is not the
+  pinned release. Do not work around the check; report it, since the pinned
+  value is in the template.
+- **`the installed fj does not run`** — the binary was installed but
+  `fj version` fails. Check with:
+
+```bash
+limactl shell vergil -- fj version
+```
+
+After fixing the cause, rebuild the VM:
+
+```bash
+vrg-vm rebuild
+```
+
 ## Readiness probe timeout
 
 The readiness probe waits up to 30 minutes for provisioning to finish
