@@ -2902,6 +2902,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Provisioning failures">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#host-access-script-failure-lima" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host-access script failure (Lima)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fj-install-failure-lima" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fj install failure (Lima)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3055,6 +3083,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Provisioning failures">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#host-access-script-failure-lima" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Host-access script failure (Lima)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fj-install-failure-lima" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fj install failure (Lima)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3145,6 +3201,45 @@ provisioning log inside the VM:</p>
   <code>vrg-host upgrade lima</code> (see the
   <a href="https://vergil-project.github.io/vergil-tooling/dev/reference/dev/host/"><code>vrg-host</code> reference</a>).</li>
 </ul>
+<h3 id="host-access-script-failure-lima">Host-access script failure (Lima)<a class="headerlink" href="#host-access-script-failure-lima" title="Permanent link">&para;</a></h3>
+<p>The Lima template's host-access step limits what the VM can open on the host
+gateway (see <a href="../../architecture/decisions/host-gateway-access/">Host Gateway Access</a>).
+If it fails, provisioning fails and <code>/etc/vergil/provision-error</code> names the
+cause, prefixed <code>ERROR: host access:</code>. Common causes:</p>
+<ul>
+<li><strong><code>nft is not installed</code></strong> — the guest has no <code>nft</code> command.</li>
+<li><strong><code>the VM has no IPv4 default route</code></strong> — there is no gateway to limit. Check
+  the route with <code>limactl shell vergil -- ip -4 route show default</code>.</li>
+<li><strong><code>vergil-host-access.service failed to load the rules</code></strong> — the unit could
+  not load the nftables table. Read its log:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>journalctl<span class="w"> </span>-u<span class="w"> </span>vergil-host-access.service
+</code></pre></div>
+<p>The failed step also fails the readiness probe. After fixing the cause,
+rebuild the VM:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>vrg-vm<span class="w"> </span>rebuild
+</code></pre></div>
+<h3 id="fj-install-failure-lima"><code>fj</code> install failure (Lima)<a class="headerlink" href="#fj-install-failure-lima" title="Permanent link">&para;</a></h3>
+<p>The <code>fj</code> client is installed by the <code>vergil-fj-install</code> step of Lima agent
+VMs. Its cause is recorded in <code>/etc/vergil/provision-error</code>, prefixed
+<code>ERROR: fj install:</code>:</p>
+<ul>
+<li><strong><code>the pinned release is arm64 only</code></strong> — the guest is not arm64 (aarch64).
+  Check with <code>limactl shell vergil -- uname -m</code>; the install needs an arm64
+  guest.</li>
+<li><strong><code>could not download</code></strong> — the guest could not fetch the release asset from
+  Codeberg. Check the network, then rebuild.</li>
+<li><strong><code>does not match the pinned SHA-256</code></strong> — the downloaded asset is not the
+  pinned release. Do not work around the check; report it, since the pinned
+  value is in the template.</li>
+<li><strong><code>the installed fj does not run</code></strong> — the binary was installed but
+  <code>fj version</code> fails. Check with:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>fj<span class="w"> </span>version
+</code></pre></div>
+<p>After fixing the cause, rebuild the VM:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>vrg-vm<span class="w"> </span>rebuild
+</code></pre></div>
 <h2 id="readiness-probe-timeout">Readiness probe timeout<a class="headerlink" href="#readiness-probe-timeout" title="Permanent link">&para;</a></h2>
 <p>The readiness probe waits up to 30 minutes for provisioning to finish
 cleanly (cloud-init <code>status: done</code>) and for <code>gh</code>, <code>uv</code>, <code>claude</code>, and
@@ -3153,14 +3248,14 @@ or cloud-init <code>status: error</code>) can never recover, so the probe stops
 waiting for tools that are never coming and the start is guaranteed to
 fail rather than report a ready VM that lacks its declared toolchain.
 If it times out, rebuild the VM:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>vrg-vm<span class="w"> </span>rebuild
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>vrg-vm<span class="w"> </span>rebuild
 </code></pre></div>
 <p>To diagnose before rebuilding, check for a recorded provisioning error
 (see above), then shell into the VM and check provisioning state and
 which tools are missing:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>cloud-init<span class="w"> </span>status
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>which<span class="w"> </span>gh<span class="w"> </span>uv<span class="w"> </span>claude
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>pgrep<span class="w"> </span>-f<span class="w"> </span>containerd
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>cloud-init<span class="w"> </span>status
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>which<span class="w"> </span>gh<span class="w"> </span>uv<span class="w"> </span>claude
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>pgrep<span class="w"> </span>-f<span class="w"> </span>containerd
 </code></pre></div>
 <p>The most common cause is a slow or interrupted npm install of Claude
 Code.</p>
@@ -3168,20 +3263,20 @@ Code.</p>
 <p>Credentials are injected automatically by <code>vrg-vm create</code> and
 refreshed on each <code>vrg-vm start</code> or <code>vrg-vm session</code>. If credential
 issues arise, restarting the VM re-injects them:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>vrg-vm<span class="w"> </span>restart
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>vrg-vm<span class="w"> </span>restart
 </code></pre></div>
 <p>If problems persist, rebuild the VM entirely:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>vrg-vm<span class="w"> </span>rebuild
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>vrg-vm<span class="w"> </span>rebuild
 </code></pre></div>
 <h2 id="containerd-not-starting">Containerd not starting<a class="headerlink" href="#containerd-not-starting" title="Permanent link">&para;</a></h2>
 <p>Containerd runs as a rootless user service. To check its status:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>containerd
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>containerd
 </code></pre></div>
 <p>If it is not running, restart the VM:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>vrg-vm<span class="w"> </span>restart
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>vrg-vm<span class="w"> </span>restart
 </code></pre></div>
 <p>To verify containerd works:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>nerdctl<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>alpine<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>hello
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>limactl<span class="w"> </span>shell<span class="w"> </span>vergil<span class="w"> </span>--<span class="w"> </span>nerdctl<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>alpine<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>hello
 </code></pre></div>
 <h2 id="mount-issues">Mount issues<a class="headerlink" href="#mount-issues" title="Permanent link">&para;</a></h2>
 <p>The projects mount uses path preservation — the host's <code>projects_dir</code>
@@ -3195,11 +3290,11 @@ is mounted at the same absolute path inside the VM. Common issues:</p>
   directory</li>
 </ul>
 <p>To check the current mount configuration:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>limactl<span class="w"> </span>list<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.[].config.mounts'</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>limactl<span class="w"> </span>list<span class="w"> </span>--json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.[].config.mounts'</span>
 </code></pre></div>
 <p>If the mount path is wrong, rebuild with the corrected <code>projects_dir</code>
 in identities.toml:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>vrg-vm<span class="w"> </span>rebuild
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>vrg-vm<span class="w"> </span>rebuild
 </code></pre></div>
 
 

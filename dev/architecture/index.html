@@ -3211,6 +3211,12 @@ manifest, so the <strong>same</strong> scripts drive the off-platform cloud-init
 <td>Rootless containers</td>
 <td>Bumps the cloud pin within its major; reports a newer major</td>
 </tr>
+<tr>
+<td>fj (forgejo-cli v0.7.0)</td>
+<td>Codeberg release tarball, Lima only</td>
+<td>Forgejo forge client</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <p>The last column shows what the <a href="../operations/dependency-updates/">dependency-update
@@ -3231,7 +3237,27 @@ within their <code>~&gt;</code> ranges.</p>
   vergil-tooling install relies on this.</li>
 <li>sshd drop-in to accept terminal environment variables (see
   <a href="#ssh-terminal-environment-forwarding">SSH Terminal Forwarding</a>)</li>
+<li>the Lima-only <code>vergil-host-access.service</code> unit, which loads the nftables
+  table <code>inet vergil_host_access</code> at every boot, before the network starts.
+  The table limits what the VM can open on the host gateway address (see
+  <a href="decisions/host-gateway-access/">Host Gateway Access</a>)</li>
 </ul>
+<p>The <code>fj</code> row is installed by the <code># vergil-fj-install</code> entry of
+<code>templates/agent.yaml.skel</code>, which runs only in Lima agent VMs; the cloud
+backend does not get <code>fj</code>. The entry downloads the release asset
+<code>forgejo-cli-aarch64-linux.tar.gz</code> from
+<code>https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v0.7.0/forgejo-cli-aarch64-linux.tar.gz</code>,
+checks its SHA-256 against the value pinned in the template, and installs the
+<code>fj</code> binary to <code>/usr/local/bin</code>. The release is an arm64 binary, so the entry
+fails provisioning on a non-arm64 (non-aarch64) Lima guest, with the cause
+recorded in <code>/etc/vergil/provision-error</code>. Its check is <code>fj version</code>, because
+v0.7.0 has no <code>--version</code>. How forge identities get a forge credential for <code>fj</code>
+is covered in <a href="decisions/credential-injection/">Credential Injection</a>.</p>
+<p>Forge identities' Lima VMs join the shared <code>user-v2</code> network, which <code>vrg-vm</code>
+creates and attaches, not the template (see
+<a href="https://vergil-project.github.io/vergil-tooling/dev/guides/account-setup/">Account Setup</a>,
+section "The local forge"). The gateway address that the host-access rules
+limit follows that network, because it is the VM's IPv4 default-route next hop.</p>
 <h3 id="stage-2-user-provisioning-lima-user">Stage 2: User provisioning (lima user)<a class="headerlink" href="#stage-2-user-provisioning-lima-user" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Installs <a href="https://docs.astral.sh/uv/">uv</a> into <code>~/.local/bin</code>

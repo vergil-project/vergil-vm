@@ -3168,8 +3168,11 @@ connection from the VM to the gateway's port 22 is still dropped.</p>
 </tbody>
 </table>
 <p>The gateway address is the VM's IPv4 default route, so the rule follows the
-network the VM runs on. The forge itself is reached at the address
-<code>forge.home.arpa</code> maps to in the VM's <code>/etc/hosts</code>, not through the gateway.</p>
+network the VM runs on.</p>
+<p>The forge's port is not among the gateway allowances. An earlier allowance for
+it was dropped in #499, because the forge is not reached through the gateway: it
+is reached at the address <code>forge.home.arpa</code> maps to in the VM's <code>/etc/hosts</code>.
+Do not look for the forge in the table above.</p>
 <h2 id="how-it-is-applied">How it is applied<a class="headerlink" href="#how-it-is-applied" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The script writes <code>/etc/vergil/host-access.nft</code> and

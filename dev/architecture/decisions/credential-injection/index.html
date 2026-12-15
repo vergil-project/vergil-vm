@@ -2725,6 +2725,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#forge-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forge credentials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dynamic-token-acquisition" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3114,6 +3125,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#forge-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forge credentials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dynamic-token-acquisition" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3207,6 +3229,15 @@ personal access tokens (PATs).</p>
 <p><strong>Trade-off:</strong> GitHub Apps require initial setup (creating the App,
 generating a private key, installing it on target repositories). This
 one-time cost is justified by the operational benefits.</p>
+<h3 id="forge-credentials">Forge credentials<a class="headerlink" href="#forge-credentials" title="Permanent link">&para;</a></h3>
+<p>An identity with a forge account also gets a forge token. <code>vrg-vm</code> sets, from
+the identity's <code>forge_token_path</code> and <code>forge_username</code>, a static forge token, a
+git credential helper scoped to the forge's origin, and an <code>fj</code> credential. An
+identity without those two settings gets none of them. The setup is described
+in vergil-tooling's <a href="https://vergil-project.github.io/vergil-tooling/dev/guides/account-setup/">Account Setup, "The local
+forge"</a>
+and <a href="https://vergil-project.github.io/vergil-tooling/dev/guides/credential-management/">Credential Management, "The forge
+token"</a>.</p>
 <h3 id="dynamic-token-acquisition">Dynamic token acquisition<a class="headerlink" href="#dynamic-token-acquisition" title="Permanent link">&para;</a></h3>
 <p>The raw App private key is stored in the VM, but tokens are minted on
 demand by <code>vrg-git</code> and <code>vrg-gh</code> (vergil-tooling wrappers) rather than
