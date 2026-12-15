@@ -32,8 +32,12 @@ connection from the VM to the gateway's port 22 is still dropped.
 | TCP source port 22, non-SYN, output chain only | The VM's replies on Lima's own SSH connection, which is opened before connection tracking is on. A new connection to the gateway's port 22 is still dropped. |
 
 The gateway address is the VM's IPv4 default route, so the rule follows the
-network the VM runs on. The forge itself is reached at the address
-`forge.home.arpa` maps to in the VM's `/etc/hosts`, not through the gateway.
+network the VM runs on.
+
+The forge's port is not among the gateway allowances. An earlier allowance for
+it was dropped in #499, because the forge is not reached through the gateway: it
+is reached at the address `forge.home.arpa` maps to in the VM's `/etc/hosts`.
+Do not look for the forge in the table above.
 
 ## How it is applied
 

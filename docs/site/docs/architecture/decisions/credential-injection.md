@@ -61,6 +61,17 @@ personal access tokens (PATs).
 generating a private key, installing it on target repositories). This
 one-time cost is justified by the operational benefits.
 
+### Forge credentials
+
+An identity with a forge account also gets a forge token. `vrg-vm` sets, from
+the identity's `forge_token_path` and `forge_username`, a static forge token, a
+git credential helper scoped to the forge's origin, and an `fj` credential. An
+identity without those two settings gets none of them. The setup is described
+in vergil-tooling's [Account Setup, "The local
+forge"](https://vergil-project.github.io/vergil-tooling/dev/guides/account-setup/)
+and [Credential Management, "The forge
+token"](https://vergil-project.github.io/vergil-tooling/dev/guides/credential-management/).
+
 ### Dynamic token acquisition
 
 The raw App private key is stored in the VM, but tokens are minted on
